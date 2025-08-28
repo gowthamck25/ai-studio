@@ -6,3 +6,4 @@ export { StyleSelector } from './StyleSelector';
 export { LiveSummary } from './LiveSummary';
 export { GenerateButton } from './GenerateButton';
 export { History } from './History';
+export { ErrorBoundary } from './ErrorBoundary';
