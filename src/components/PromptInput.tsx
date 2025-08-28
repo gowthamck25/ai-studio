@@ -37,6 +37,7 @@ export const PromptInput: React.FC<PromptInputProps> = ({
           disabled:bg-gray-50 disabled:text-gray-500 disabled:cursor-not-allowed
           resize-none
         `}
+        style={{ color: '#454545' }}
         aria-describedby="prompt-description"
       />
       <p id="prompt-description" className="mt-1 text-xs text-gray-500">

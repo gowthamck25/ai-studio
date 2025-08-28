@@ -9,7 +9,7 @@ const BASE_BACKOFF_DELAY = 1000; // 1 second
 export class ApiService {
   private static abortController: AbortController | null = null;
   private static requestCache = new Map<string, Promise<GenerationResponse>>();
-  
+
   // Performance optimization: Cache recent requests to avoid duplicate API calls
 
   static async generateImage(
@@ -28,39 +28,42 @@ export class ApiService {
     ApiService.abortController = new AbortController();
     const { signal } = ApiService.abortController;
 
-        // Create the request promise and cache it
-    const requestPromise = (async (): Promise<GenerationResponse> => {
-      try {
-        // Simulate API delay
-        await new Promise((resolve, reject) => {
-          const timeout = setTimeout(resolve, API_DELAY);
-          
-          signal.addEventListener('abort', () => {
-            clearTimeout(timeout);
-            reject(new Error('Request aborted'));
-          });
+    try {
+      // Simulate API delay
+      await new Promise((resolve, reject) => {
+        const timeout = setTimeout(resolve, API_DELAY);
+
+        signal.addEventListener('abort', () => {
+          clearTimeout(timeout);
+          reject(new Error('Request aborted'));
         });
+      });
 
-        // Check if request was aborted
-        if (signal.aborted) {
-          throw new Error('Request aborted');
-        }
+      // Check if request was aborted
+      if (signal.aborted) {
+        throw new Error('Request aborted');
+      }
 
-        // Simulate error rate
-        if (Math.random() < ERROR_RATE) {
-          throw new Error('Model overloaded');
-        }
+      // Simulate error rate
+      if (Math.random() < ERROR_RATE) {
+        throw new Error('Model overloaded');
+      }
 
-        // Generate mock response
-        const response: GenerationResponse = {
-          id: `gen_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`,
-          imageUrl: ApiService.generateMockImageUrl(request.style),
-          prompt: request.prompt,
-          style: request.style,
-          createdAt: new Date().toISOString(),
-        };
+      // Generate mock response
+      const response: GenerationResponse = {
+        id: `gen_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`,
+        imageUrl: ApiService.generateMockImageUrl(request.style),
+        prompt: request.prompt,
+        style: request.style,
+        createdAt: new Date().toISOString(),
+      };
 
-        return response;
+      // Cache the successful response briefly
+      const cachePromise = Promise.resolve(response);
+      ApiService.requestCache.set(cacheKey, cachePromise);
+      setTimeout(() => ApiService.requestCache.delete(cacheKey), 5000);
+
+      return response;
     } catch (error) {
       if (error instanceof Error && error.message === 'Request aborted') {
         throw error;
@@ -89,7 +92,7 @@ export class ApiService {
           throw new Error('Request aborted');
         }
 
-        return this.generateImage(request, retryCount + 1);
+        return ApiService.generateImage(request, retryCount + 1);
       }
 
       // Max retries reached, throw the error
