@@ -8,46 +8,59 @@ const BASE_BACKOFF_DELAY = 1000; // 1 second
 
 export class ApiService {
   private static abortController: AbortController | null = null;
+  private static requestCache = new Map<string, Promise<GenerationResponse>>();
+  
+  // Performance optimization: Cache recent requests to avoid duplicate API calls
 
   static async generateImage(
     request: GenerationRequest,
     retryCount = 0
   ): Promise<GenerationResponse> {
+    // Create cache key for deduplication
+    const cacheKey = `${request.imageDataUrl.slice(0, 100)}-${request.prompt}-${request.style}`;
+
+    // Return cached request if exists
+    if (ApiService.requestCache.has(cacheKey)) {
+      return ApiService.requestCache.get(cacheKey)!;
+    }
+
     // Create new abort controller for this request
     ApiService.abortController = new AbortController();
     const { signal } = ApiService.abortController;
 
-    try {
-      // Simulate API delay
-      await new Promise((resolve, reject) => {
-        const timeout = setTimeout(resolve, API_DELAY);
-
-        signal.addEventListener('abort', () => {
-          clearTimeout(timeout);
-          reject(new Error('Request aborted'));
+        // Create the request promise and cache it
+    const requestPromise = (async (): Promise<GenerationResponse> => {
+      try {
+        // Simulate API delay
+        await new Promise((resolve, reject) => {
+          const timeout = setTimeout(resolve, API_DELAY);
+          
+          signal.addEventListener('abort', () => {
+            clearTimeout(timeout);
+            reject(new Error('Request aborted'));
+          });
         });
-      });
 
-      // Check if request was aborted
-      if (signal.aborted) {
-        throw new Error('Request aborted');
-      }
+        // Check if request was aborted
+        if (signal.aborted) {
+          throw new Error('Request aborted');
+        }
 
-      // Simulate error rate
-      if (Math.random() < ERROR_RATE) {
-        throw new Error('Model overloaded');
-      }
+        // Simulate error rate
+        if (Math.random() < ERROR_RATE) {
+          throw new Error('Model overloaded');
+        }
 
-      // Generate mock response
-      const response: GenerationResponse = {
-        id: `gen_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`,
-        imageUrl: this.generateMockImageUrl(request.style),
-        prompt: request.prompt,
-        style: request.style,
-        createdAt: new Date().toISOString(),
-      };
+        // Generate mock response
+        const response: GenerationResponse = {
+          id: `gen_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`,
+          imageUrl: ApiService.generateMockImageUrl(request.style),
+          prompt: request.prompt,
+          style: request.style,
+          createdAt: new Date().toISOString(),
+        };
 
-      return response;
+        return response;
     } catch (error) {
       if (error instanceof Error && error.message === 'Request aborted') {
         throw error;
